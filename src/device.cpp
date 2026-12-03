@@ -4,10 +4,15 @@
 
 #include <VkBootstrap.h>
 
-VulkanContext::VulkanContext() {
-
+VulkanContext::VulkanContext(Window* pWindow) : m_window(pWindow) {
+  init();
 }
 
+VulkanContext::~VulkanContext() {
+
+  destroy();
+
+}
 
 void VulkanContext::init() {
   bool blsValidationError = false;
@@ -36,7 +41,7 @@ void VulkanContext::init() {
     return;
   }
 
-  THROW_IF_ERROR(glfwCreateWindowSurface(instance_ret.value(), m_window.get_window_ptr(), VK_NULL_HANDLE, &m_surface_khr));
+  THROW_IF_ERROR(glfwCreateWindowSurface(instance_ret.value(), m_window->get_window_ptr(), VK_NULL_HANDLE, &m_surface_khr));
 
   auto system_info = system_info_ret.value();
 
@@ -107,6 +112,7 @@ void VulkanContext::destroy() const {
   vkDestroyCommandPool(m_device, m_command_pool, nullptr);
   vkDestroyFence(m_device, m_fence, nullptr);
 
+
   vmaDestroyAllocator(m_allocator);
   vkDestroyDevice(m_device, nullptr);
 
@@ -115,26 +121,26 @@ void VulkanContext::destroy() const {
   vkb::destroy_debug_utils_messenger(m_instance,  m_debug_utils_messenger_ext, nullptr);
   vkDestroyInstance(m_instance, nullptr);
 
+
 }
 
 
 void VulkanContext::create_immediate_primitives() {
 
-  const VkCommandPoolCreateInfo& command_pool_create_info = VkUtils::command_pool_create_info(get_graphics_family_index(), VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
-  THROW_IF_ERROR(vkCreateCommandPool(get_device(), &command_pool_create_info, nullptr, &m_command_pool));
+  const VkCommandPoolCreateInfo& command_pool_create_info = VkUtils::command_pool_create_info(m_graphics_family_index, VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
+  THROW_IF_ERROR(vkCreateCommandPool(m_device, &command_pool_create_info, nullptr, &m_command_pool));
 
   const VkCommandBufferAllocateInfo& command_buffer_allocate_info = VkUtils::command_buffer_allocate_info(m_command_pool, VK_COMMAND_BUFFER_LEVEL_PRIMARY, 1);
-  THROW_IF_ERROR(vkAllocateCommandBuffers(get_device(), &command_buffer_allocate_info, &m_command_buffer));
+  THROW_IF_ERROR(vkAllocateCommandBuffers(m_device, &command_buffer_allocate_info, &m_command_buffer));
 
   const VkFenceCreateInfo& fence_create_info = VkUtils::fence_create_info(VK_FENCE_CREATE_SIGNALED_BIT);
-  THROW_IF_ERROR(vkCreateFence(get_device(), &fence_create_info, nullptr, &m_fence));
+  THROW_IF_ERROR(vkCreateFence(m_device, &fence_create_info, nullptr, &m_fence));
 
 }
 
 
 void VulkanContext::immediate_submit(const std::function<void(const VkCommandBuffer cmd)> &&function) const {
 
-  THROW_IF_ERROR(vkWaitForFences(m_device, 1, &m_fence, VK_TRUE, UINT64_MAX));
 
   vkResetFences(m_device, 1, &m_fence);
   vkResetCommandBuffer(m_command_buffer, 0);
@@ -157,23 +163,29 @@ void VulkanContext::immediate_submit(const std::function<void(const VkCommandBuf
 }
 
 FrameInFlight::FrameInFlight(VulkanContext *context) : m_vulkan_context(context) {
+
+  init();
+
 }
 
+FrameInFlight::~FrameInFlight() {
+  destroy();
+}
 
 void FrameInFlight::init() {
 
-  const VkCommandPoolCreateInfo& command_pool_create_info = VkUtils::command_pool_create_info(m_vulkan_context->get_graphics_family_index(), VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
-  THROW_IF_ERROR(vkCreateCommandPool(m_vulkan_context->get_device(), &command_pool_create_info, nullptr, &m_cmd_pool));
+  const VkCommandPoolCreateInfo& command_pool_create_info = VkUtils::command_pool_create_info(m_vulkan_context->m_graphics_family_index, VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
+  THROW_IF_ERROR(vkCreateCommandPool(m_vulkan_context->m_device, &command_pool_create_info, nullptr, &m_cmd_pool));
 
   const VkCommandBufferAllocateInfo& command_buffer_allocate_info = VkUtils::command_buffer_allocate_info(m_cmd_pool, VK_COMMAND_BUFFER_LEVEL_PRIMARY, 1);
-  THROW_IF_ERROR(vkAllocateCommandBuffers(m_vulkan_context->get_device(), &command_buffer_allocate_info, &m_cmd_buffer));
+  THROW_IF_ERROR(vkAllocateCommandBuffers(m_vulkan_context->m_device, &command_buffer_allocate_info, &m_cmd_buffer));
 
   const VkFenceCreateInfo& fence_create_info = VkUtils::fence_create_info(VK_FENCE_CREATE_SIGNALED_BIT);
-  THROW_IF_ERROR(vkCreateFence(m_vulkan_context->get_device(), &fence_create_info, nullptr, &m_fence));
+  THROW_IF_ERROR(vkCreateFence(m_vulkan_context->m_device, &fence_create_info, nullptr, &m_fence));
 
   const VkSemaphoreCreateInfo& semaphore_create_info = VkUtils::semaphore_create_info(0);
-  THROW_IF_ERROR(vkCreateSemaphore(m_vulkan_context->get_device(), &semaphore_create_info, nullptr, &m_swap_chain_semaphore));
-  THROW_IF_ERROR(vkCreateSemaphore(m_vulkan_context->get_device(), &semaphore_create_info, nullptr, &m_render_semaphore));
+  THROW_IF_ERROR(vkCreateSemaphore(m_vulkan_context->m_device, &semaphore_create_info, nullptr, &m_swap_chain_semaphore));
+  THROW_IF_ERROR(vkCreateSemaphore(m_vulkan_context->m_device, &semaphore_create_info, nullptr, &m_render_semaphore));
 
 
 }
@@ -181,12 +193,12 @@ void FrameInFlight::init() {
 
 void FrameInFlight::destroy() const {
 
-  vkDestroySemaphore(m_vulkan_context->get_device(), m_render_semaphore, nullptr);
-  vkDestroySemaphore(m_vulkan_context->get_device(), m_swap_chain_semaphore, nullptr);
-  vkDestroyFence(m_vulkan_context->get_device(), m_fence, nullptr);
+  vkDestroySemaphore(m_vulkan_context->m_device, m_render_semaphore, nullptr);
+  vkDestroySemaphore(m_vulkan_context->m_device, m_swap_chain_semaphore, nullptr);
+  vkDestroyFence(m_vulkan_context->m_device, m_fence, nullptr);
 
-  vkFreeCommandBuffers(m_vulkan_context->get_device(), m_cmd_pool,  1, &m_cmd_buffer);
-  vkDestroyCommandPool(m_vulkan_context->get_device(), m_cmd_pool, nullptr);
+  vkFreeCommandBuffers(m_vulkan_context->m_device, m_cmd_pool,  1, &m_cmd_buffer);
+  vkDestroyCommandPool(m_vulkan_context->m_device, m_cmd_pool, nullptr);
 
 
 

@@ -4,13 +4,7 @@
 
 
 
-class Texture {
-
-
-
-public:
-
+class Material {
 
 
 };
-

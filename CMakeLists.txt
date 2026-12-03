@@ -6,19 +6,14 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(PROJECT_SRC
-    "src/engine.h"
+    #"src/engine.h"
     "src/window.h"
     "src/material.h"
-    "src/render.h"
-    "src/engine.cpp"
-    "src/render.cpp"
     "src/material.cpp"
     "src/VkBootstrap.h"
     "src/VkBootstrap.cpp"
     "src/VkBootstrapDispatch.h"
     "src/utils.hpp"
-    "src/FrameResources.h"
-    "src/FrameResources.cpp"
     "src/pipeline_manager.h"
     "src/timer.h"
     "src/input.h"
@@ -26,23 +21,19 @@ set(PROJECT_SRC
     "src/input.cpp"
     "src/stb_image_implementation.cpp"
     "src/pipeline_manager.cpp"
-    "src/settings.h"
 
     "src/tiny_obj_loader.h"
     "src/tiny_obj_loader.cc"
     "src/device.h"
     "src/swapchain.h"
-    "src/render_arch.h"
     "src/resources.h"
     "src/mesh.h"
 
-    "src/settings.cpp"
     "src/device.cpp"
     "src/swapchain.cpp"
-    "src/render_arch.cpp"
     "src/resources.cpp"
 
-)
+    "src/vma_implementation.cpp" "src/engine.h" "src/engine.cpp" "src/render_manager.h" "src/render_manager.cpp")
 
 set(PROJECT_SRC_IMGUI
     src/imgui.h

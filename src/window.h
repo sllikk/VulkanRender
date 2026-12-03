@@ -22,17 +22,31 @@ class Window {
   GLFWwindow* m_window = nullptr;
   GLFWmonitor* m_monitor = nullptr;
   WindowExtent m_window_extent = {};
-
+  bool isInit = false;
 
 public:
 
-  static Window& getInstance() {
-      static Window* pWindow = new Window();
-          return *pWindow;
+  Window(const Window& other) = delete;
+  Window& operator=(const Window& other) = delete;
+
+  Window(const Window&& other) = delete;
+  Window&& operator=(const Window&& other) = delete;
+  
+  explicit Window(const uint32_t& width, const uint32_t& height) {
+      set_window_extent(width, height);
+      init();
+  };
+
+  ~Window() {
+
+      destroy();
   }
 
   void init() {
 
+    if (isInit) {
+        return;
+    }
 
     if (!glfwInit() || !glfwVulkanSupported()) {
       throw std::runtime_error("glfw initialization is fail");
@@ -57,11 +71,15 @@ public:
     glfwWindowHint(GLFW_REFRESH_RATE, mode->refreshRate);
     glfwWindowHint(GLFW_REFRESH_RATE, mode->refreshRate);
     glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
-    //glfwWindowHint(GLFW_MAXIMIZED, GLFW_TRUE);
 
     m_window = glfwCreateWindow(m_window_extent.m_window_width, m_window_extent.m_window_height, "Engine", nullptr, nullptr);
     assert(m_window && "Window was not created");
 
+    isInit = true;
+  }
+
+  void update() {
+      glfwPollEvents();
   }
 
 
@@ -103,8 +121,6 @@ public:
 
 inline void window_size_callback(GLFWwindow *pwindow, int width, int height) {
 
-//  Window& window = Window::getInstance();
-//  window.set_window_extent(width, height);
     std::cout << width << " :::::::: " << height << std::endl;
 
 }
