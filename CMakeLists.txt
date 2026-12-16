@@ -6,19 +6,13 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(PROJECT_SRC
-    "src/engine.h"
     "src/window.h"
     "src/material.h"
-    "src/render.h"
-    "src/engine.cpp"
-    "src/render.cpp"
     "src/material.cpp"
     "src/VkBootstrap.h"
     "src/VkBootstrap.cpp"
     "src/VkBootstrapDispatch.h"
     "src/utils.hpp"
-    "src/FrameResources.h"
-    "src/FrameResources.cpp"
     "src/pipeline_manager.h"
     "src/timer.h"
     "src/input.h"
@@ -26,6 +20,44 @@ set(PROJECT_SRC
     "src/input.cpp"
     "src/stb_image_implementation.cpp"
     "src/pipeline_manager.cpp"
+
+    "src/tiny_obj_loader.h"
+    "src/tiny_obj_loader.cc"
+    "src/device.h"
+    "src/swapchain.h"
+    "src/resources.h"
+    "src/mesh.h"
+
+    "src/device.cpp"
+    "src/swapchain.cpp"
+    "src/resources.cpp"
+
+    "src/vma_implementation.cpp" "src/engine.h" "src/engine.cpp" "src/render_manager.h" "src/render_manager.cpp")
+
+    set(PLATFORM_SRC_WIN32 
+    "src/platform_dependent/win32_platform.h"
+    )
+    
+    set(PLATFORM_SRC_APPLE 
+    "src/platform_dependent/macos_platform.h"
+    )
+
+set(PROJECT_SRC_IMGUI
+    src/imgui.h
+    src/imconfig.h
+    src/imgui_internal.h
+    src/imgui.cpp
+    src/imgui_demo.cpp
+    src/imgui_draw.cpp
+    src/imgui_widgets.cpp
+    src/imgui_tables.cpp
+    src/imstb_truetype.h
+    src/imstb_textedit.h
+    src/imstb_rectpack.h
+    src/imgui_impl_vulkan.h
+    src/imgui_impl_vulkan.cpp
+    src/imgui_impl_glfw.h
+    src/imgui_impl_glfw.cpp
 )
 
 find_package(Vulkan REQUIRED)
@@ -44,19 +76,35 @@ FetchContent_Declare(
 )
 
 FetchContent_Declare(
-        fmt
-        GIT_REPOSITORY https://github.com/fmtlib/fmt.git
-        GIT_TAG		   12.0.0
+        simdjson
+        GIT_REPOSITORY  https://github.com/simdjson/simdjson.git
+        GIT_TAG v4.0.0
 )
 
 
-FetchContent_MakeAvailable(glfw glm fmt)
+FetchContent_MakeAvailable(glfw glm simdjson)
 
 add_subdirectory(third-party/vk-bootstrap)
 
-add_executable(${PROJECT_NAME} ${PROJECT_SRC})
 
-set(GLSLC "${Vulkan_INCLUDE_DIR}/../Bin/glslc.exe")
+
+add_executable(${PROJECT_NAME} ${PROJECT_SRC} ${PROJECT_SRC_IMGUI})
+   
+
+if(WIN32)
+    target_sources(${PROJECT_NAME} PRIVATE
+         ${PLATFORM_SRC_WIN32})
+endif()
+
+if(APPLE)
+    target_sources(Engine PRIVATE
+         ${PLATFORM_SRC_APPLE})
+endif()
+
+
+
+
+set(GLSLC "${Vulkan_INCLUDE_DIR}/../Bin/glslc")
 
 message("CMAKE_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}")
 
@@ -84,5 +132,9 @@ add_dependencies(${PROJECT_NAME} build_shaders)
 
 target_include_directories(${PROJECT_NAME} PRIVATE ${Vulkan_INCLUDEB_DIRS})
 target_link_libraries(${PROJECT_NAME} PUBLIC Vulkan::Vulkan)
-target_link_libraries(${PROJECT_NAME} PUBLIC glfw glm::glm fmt::fmt)
+target_link_libraries(${PROJECT_NAME} PUBLIC glfw glm::glm simdjson)
 target_link_libraries(${PROJECT_NAME} PUBLIC vk-bootstrap::vk-bootstrap)
+
+if(WIN32)
+target_link_libraries(${PROJECT_NAME} PUBLIC shell32.lib kernel32.lib)
+endif()

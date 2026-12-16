@@ -5,6 +5,9 @@
 #define GLM_FORCE_RADIANS
 #define GLM_FORCE_DEPTH_ZERO_TO_ONE
 
+// for c style array instead std::size()
+#define ARRAY_SIZE(arr) (sizeof(arr) / sizeof(arr[0]) )
+
 #include <glm/vec3.hpp>
 #include <glm/vec4.hpp>
 #include <glm/matrix.hpp>
@@ -16,7 +19,6 @@
 #include <vulkan/vulkan.h>
 #include <vulkan/vk_enum_string_helper.h>
 
-#include "vma/vk_mem_alloc.h"
 
 #include <array>
 #include <deque>
@@ -30,15 +32,40 @@
 #include <iostream>
 #include <memory>
 
+#ifdef  WIN32
+#include <Windows.h>
+#endif
+
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#endif
+
 
 constexpr uint32_t FRAME_IN_FLIGHTS = 3;
+
+
+inline std::filesystem::path get_path_to_exe() {
+#ifdef _WIN32 
+    wchar_t path[MAX_PATH] = { 0 };
+    GetModuleFileNameW(NULL, path, MAX_PATH);
+#endif
+
+#ifdef __APPLE__
+    wchar_t path[MAX_PATH] = { 0 };
+    GetModuleFileNameW(NULL, path, MAX_PATH);
+    return std::filesystem::path(path);
+#endif
+
+    return std::filesystem::path(path);
+
+};
 
 
 struct DeletionQueue {
 
  std::vector<std::function<void()>> queue{};
 
-    void flush()  {
+    void flush() {
 
         for (auto it = queue.rbegin(); it != queue.rend(); ++it) {
             (*it)();
@@ -62,7 +89,9 @@ inline void THROW_IF_ERROR(const VkResult& result)
         std::cerr << string_VkResult(result) << std::endl;
         throw std::runtime_error(string_VkResult(result));
     }
+
 }
+
 
 struct Vertex {
     glm::vec3 position;
@@ -100,65 +129,6 @@ struct Vertex {
         return binding_description;
     };
 
-};
-
-
-
-//
-// This buffer uses for everything mem allocations
-//
-
-
-template<typename T>
-class UniformBuffer
-{
-    VkBuffer m_buffer = VK_NULL_HANDLE;
-    VmaAllocation m_allocation = VK_NULL_HANDLE;
-    VmaAllocator m_allocator;
-    void* m_data;
-
-public:
-
-    UniformBuffer(const UniformBuffer& other) = delete;
-    UniformBuffer operator=(const UniformBuffer& other) = delete;
-
-    UniformBuffer(VmaAllocator allocator, const uint32_t* queue_index) {
-
-        m_allocator = allocator;
-        VkBufferCreateInfo buffer_create_info{};
-        buffer_create_info.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-        buffer_create_info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-        buffer_create_info.size = sizeof(T);
-        buffer_create_info.usage = VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
-        buffer_create_info.pQueueFamilyIndices = queue_index;
-        buffer_create_info.queueFamilyIndexCount = 1;
-        buffer_create_info.pNext = nullptr;
-
-        VmaAllocationCreateInfo allocation_create_info{};
-        allocation_create_info.usage = VMA_MEMORY_USAGE_AUTO;
-        allocation_create_info.flags = VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT;
-
-        THROW_IF_ERROR(vmaCreateBuffer(m_allocator, &buffer_create_info, &allocation_create_info, &m_buffer, &m_allocation, nullptr));
-        THROW_IF_ERROR(vmaMapMemory(m_allocator, m_allocation, &m_data));
-
-    }
-
-    void update(const T* newData, const uint32_t& size) {
-        memcpy(m_data, newData, size);
-    }
-
-    void destroy() const {
-        vmaUnmapMemory(m_allocator, m_allocation);
-        vmaDestroyBuffer(m_allocator, m_buffer, m_allocation);
-    }
-
-    VkBuffer get_buffer() const {
-        return m_buffer;
-    }
-
-    VkDeviceSize get_size() const {
-        return static_cast<VkDeviceSize>(sizeof(T));
-    }
 };
 
 
@@ -349,9 +319,9 @@ namespace VkUtils
         info.pCommandBufferInfos = pCmdSubmit;
         info.pSignalSemaphoreInfos = pSignalSemaphores;
         info.pWaitSemaphoreInfos = pWaitSemaphores;
-        info.signalSemaphoreInfoCount = 1;
-        info.waitSemaphoreInfoCount = 1;
-        info.commandBufferInfoCount = 1;
+        info.signalSemaphoreInfoCount = pSignalSemaphores ? 1 : 0;
+        info.waitSemaphoreInfoCount = pWaitSemaphores ? 1 : 0;
+        info.commandBufferInfoCount = pCmdSubmit ? 1 : 0;
         info.flags = flags;
         return info;
     }
@@ -461,9 +431,20 @@ namespace VkUtils
 
     }
 
-    static std::vector<char> load_shaders(const std::string& shader_path)
-    {
-        std::ifstream file(shader_path, std::ios::ate | std::ios::binary );
+
+    inline std::filesystem::path GetCurrentWorkingDirectoryPath() {
+
+      std::filesystem::path path = std::filesystem::current_path().parent_path();
+      return path;
+  }
+
+   inline std::vector<char> load_shaders(const std::string& shader_path)
+   {
+        auto working_path = GetCurrentWorkingDirectoryPath().string();
+        working_path += shader_path;
+
+        std::cout << working_path << std::endl;
+        std::ifstream file(working_path, std::ios::ate | std::ios::binary );
         std::cout << shader_path << std::endl;
 
         if (!file.is_open()) {
@@ -473,15 +454,12 @@ namespace VkUtils
         size_t fileSize = file.tellg();
         std::vector<char> buffer(fileSize);
 
-        file.seekg(0);
+        file.seekg( 0, std::ios::beg);
         file.read(buffer.data(), fileSize);
-
         file.close();
 
         return buffer;
-
-
-    }
+   }
 
 }
 
@@ -558,10 +536,3 @@ public:
         return m_queue;
     }
 };
-
-
-inline std::filesystem::path GetCurrentWorkingDirectoryPath() {
-
-    std::filesystem::path path = std::filesystem::current_path().parent_path();
-    return path;
-}

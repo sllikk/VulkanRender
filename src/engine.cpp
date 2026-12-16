@@ -1,49 +1,58 @@
 #include "engine.h"
+#include "render_manager.h"
+#include "window.h"
 
-Engine::Engine()  {
+using namespace engine_resource;
 
-   m_vulkan_render = std::make_unique<Render>();
+Engine::Engine()
+{
+	m_window = std::make_unique<Window>(1200, 764);
+	m_timer = std::make_unique<Timer>();
+	m_render_manager = std::make_unique<RenderManager>(m_window.get(), m_timer.get());
+	
 }
 
-void Engine::init() const {
-
-  m_window.set_window_extent(1200, 720);
-  m_window.init();
-  m_vulkan_render->init();
-  std::cout << &m_timer << std::endl;
-
-}
-
-void Engine::update() const {
-
-  while (!m_window.is_closed())
-  {
-    glfwPollEvents();
-
-    m_timer.update();
-
-    m_vulkan_render->update(m_timer);
-
-  }
-
+Engine::~Engine()
+{
+	
 
 }
 
-void Engine::destroy() const {
 
-  m_vulkan_render->cleanup();
-  m_window.destroy();
+void Engine::init()
+{
+	
 
+	m_render_manager->init();
+}
+
+
+void Engine::update()
+{
+	while (!m_window->is_closed()) {
+		
+		m_window->update();
+		m_timer->update();
+		m_render_manager->update();
+	}
+}
+
+
+void Engine::shutdown()
+{
 
 }
+
+
 
 int main() {
 
-  const Engine* engine = new Engine();
-  engine->init();
-  engine->update();
-  engine->destroy();
-  delete engine;
-}
+	Engine* engine = new Engine();
+	engine->init();
+	engine->update();
+	engine->shutdown();
+	delete engine;
 
+
+}
 

@@ -14,13 +14,16 @@ public:
     m_current_time = static_cast<float>(glfwGetTime());
   }
 
-  Timer(const Timer& other) = delete;
-  Timer operator=(const Timer& other) = delete;
+  ~Timer() {
+      m_delta_time = 0.0f;
+      m_prev = 0.0f;
+      m_current_time = 0.0f;
+  }
 
-  static Timer& getInstance() {
-    static Timer* timer = new Timer();
-    return *timer;
-  };
+  Timer(const Timer& other) = delete;
+  Timer& operator=(const Timer& other) = delete;
+  Timer(const Timer&& other) = delete;
+  Timer&& operator=(const Timer&& other) = delete;
 
   void update() {
     m_current_time = static_cast<float>(glfwGetTime());

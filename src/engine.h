@@ -1,25 +1,37 @@
-#pragma once
 
-#include "window.h"
+#include "resources.h"
 #include "timer.h"
-#include "render.h"
+
+class Window;
+class RenderManager;
 
 class Engine {
 
-  std::unique_ptr<Render> m_vulkan_render;
-  Window& m_window = Window::getInstance();
-  Timer& m_timer = Timer::getInstance();
+	std::unique_ptr<Window> m_window = nullptr;
+	std::unique_ptr<Timer> m_timer = nullptr;
+	std::unique_ptr<RenderManager> m_render_manager = nullptr;
+	
 
 public:
+	
+	Engine(const Engine& other) = delete;
+	Engine& operator=(const Engine& other) = delete;
 
-  Engine(const Engine& other ) = delete;
-  Engine& operator=(const Engine& other ) = delete;
-  Engine();
+	Engine(const Engine&& other) = delete;
+	Engine&& operator=(const Engine&& other) = delete;
 
-  void init() const;
-  void update() const;
-  void destroy() const;
+	explicit Engine();
+	~Engine();
+
+	void init();
+	void update();
+	void shutdown();
+
 
 };
+
+
+
+
 
 
