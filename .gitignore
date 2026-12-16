@@ -68,3 +68,5 @@ vcpkg_installed/
 Testing/
 .cache/
 /CMakePresets.json
+.idea
+.vs

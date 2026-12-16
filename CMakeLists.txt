@@ -34,6 +34,14 @@ set(PROJECT_SRC
 
     "src/vma_implementation.cpp" "src/engine.h" "src/engine.cpp" "src/render_manager.h" "src/render_manager.cpp")
 
+    set(PLATFORM_SRC_WIN32 
+    "src/platform_dependent/win32_platform.h"
+    )
+    
+    set(PLATFORM_SRC_APPLE 
+    "src/platform_dependent/macos_platform.h"
+    )
+
 set(PROJECT_SRC_IMGUI
     src/imgui.h
     src/imconfig.h
@@ -78,9 +86,25 @@ FetchContent_MakeAvailable(glfw glm simdjson)
 
 add_subdirectory(third-party/vk-bootstrap)
 
-add_executable(${PROJECT_NAME} ${PROJECT_SRC} ${PROJECT_SRC_IMGUI})
 
-set(GLSLC "${Vulkan_INCLUDE_DIR}/../Bin/glslc.exe")
+
+add_executable(${PROJECT_NAME} ${PROJECT_SRC} ${PROJECT_SRC_IMGUI})
+   
+
+if(WIN32)
+    target_sources(${PROJECT_NAME} PRIVATE
+         ${PLATFORM_SRC_WIN32})
+endif()
+
+if(APPLE)
+    target_sources(Engine PRIVATE
+         ${PLATFORM_SRC_APPLE})
+endif()
+
+
+
+
+set(GLSLC "${Vulkan_INCLUDE_DIR}/../Bin/glslc")
 
 message("CMAKE_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}")
 
@@ -110,3 +134,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE ${Vulkan_INCLUDEB_DIRS})
 target_link_libraries(${PROJECT_NAME} PUBLIC Vulkan::Vulkan)
 target_link_libraries(${PROJECT_NAME} PUBLIC glfw glm::glm simdjson)
 target_link_libraries(${PROJECT_NAME} PUBLIC vk-bootstrap::vk-bootstrap)
+
+if(WIN32)
+target_link_libraries(${PROJECT_NAME} PUBLIC shell32.lib kernel32.lib)
+endif()

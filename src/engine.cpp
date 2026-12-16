@@ -2,6 +2,8 @@
 #include "render_manager.h"
 #include "window.h"
 
+using namespace engine_resource;
+
 Engine::Engine()
 {
 	m_window = std::make_unique<Window>(1200, 764);
@@ -19,7 +21,9 @@ Engine::~Engine()
 
 void Engine::init()
 {
+	
 
+	m_render_manager->init();
 }
 
 

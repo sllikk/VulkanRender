@@ -31,11 +31,34 @@
 #include <functional>
 #include <iostream>
 #include <memory>
-#include <windows.h>
+
+#ifdef  WIN32
+#include <Windows.h>
+#endif
+
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#endif
 
 
 constexpr uint32_t FRAME_IN_FLIGHTS = 3;
 
+
+inline std::filesystem::path get_path_to_exe() {
+#ifdef _WIN32 
+    wchar_t path[MAX_PATH] = { 0 };
+    GetModuleFileNameW(NULL, path, MAX_PATH);
+#endif
+
+#ifdef __APPLE__
+    wchar_t path[MAX_PATH] = { 0 };
+    GetModuleFileNameW(NULL, path, MAX_PATH);
+    return std::filesystem::path(path);
+#endif
+
+    return std::filesystem::path(path);
+
+};
 
 
 struct DeletionQueue {

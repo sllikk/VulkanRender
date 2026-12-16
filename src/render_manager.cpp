@@ -1,5 +1,9 @@
 #include "render_manager.h"
 #include "timer.h"
+#include "resources.h"
+
+
+
 
 RenderManager::RenderManager(Window* window, Timer* timer) : m_window(window), m_timer(timer)
 {
@@ -20,11 +24,13 @@ RenderManager::~RenderManager()
 		vkDeviceWaitIdle(m_vk_context->m_device);
 }
 
+
 void RenderManager::init()
 {
-	
-}
+	//engine_resource::ResourceRef<engine_resource::Resource> ref = engine_resource::ResourceRef<engine_resource::Resource>( new engine_resource::Resource(""));
 
+
+}
 
 void RenderManager::update()
 {
@@ -35,6 +41,7 @@ void RenderManager::update()
 
 
 }
+
 
 void RenderManager::destroy()
 {
@@ -74,7 +81,6 @@ void RenderManager::render()
 	rendering_attachment_info.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
 	rendering_attachment_info.clearValue = clearValue;
 
-
 	VkRenderingInfo rendering_info = {};
 	rendering_info.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
 	rendering_info.pNext = nullptr;
@@ -83,7 +89,6 @@ void RenderManager::render()
 	rendering_info.pColorAttachments = &rendering_attachment_info;
 	rendering_info.renderArea.extent.width = m_window->get_window_extent().m_window_width;
 	rendering_info.renderArea.extent.height = m_window->get_window_extent().m_window_height;
-		
 
 	vkCmdBeginRendering(m_current_frame_in_flight->m_cmd_buffer, &rendering_info);
 
@@ -101,6 +106,5 @@ void RenderManager::render()
 	THROW_IF_ERROR(vkQueueSubmit2(m_vk_context->m_graphics_queue, 1, &submit_info, m_current_frame_in_flight->m_fence));
 
 	m_swapchain->present(m_vk_context->m_graphics_queue, &m_current_frame_in_flight->m_render_semaphore, 1);
-
 
 }

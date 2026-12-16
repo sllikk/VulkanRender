@@ -1,13 +1,6 @@
 #pragma once
 #include "utils.hpp"
-
-#include <map>
-#include <stdexcept>
-
-#include <string>
-#include <vector>
-#include <vulkan/vulkan.h>
-
+#include "device.h"
 
 namespace vk_pipeline_utils {
 
@@ -212,6 +205,29 @@ namespace vk_pipeline_utils {
         info.pNext = nullptr;
         return info;
     }
+
+
+    class PipelineManager {
+
+        VulkanContext* vk_context = nullptr;
+
+    public:
+
+        PipelineManager(const PipelineManager& other) = delete;
+        PipelineManager& operator=(const PipelineManager& other) = delete;
+        PipelineManager(const PipelineManager&& other) = delete;
+        PipelineManager&& operator=(const PipelineManager&& other) = delete;
+
+        explicit PipelineManager(VulkanContext* context) : vk_context(context) {}
+
+
+    public:
+
+        VkPipeline m_pipeline = nullptr;
+        VkPipelineLayout m_pipeline_layout = nullptr;
+        
+
+    };
 
 }
 

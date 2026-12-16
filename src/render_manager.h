@@ -7,6 +7,15 @@ class Swap_chain;
 class FrameInFlight;
 class Timer;
 
+
+class RenderItem {
+	
+	
+
+
+};
+
+
 class RenderManager {
 
 	std::unique_ptr<VulkanContext> m_vk_context = nullptr;
